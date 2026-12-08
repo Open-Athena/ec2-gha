@@ -22,7 +22,7 @@ jobs:
         python-version: ["3.12", "3.13"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Additional info about the build
         shell: bash
@@ -32,7 +32,7 @@ jobs:
           ulimit -a
 
       - name: Setup Python ${{matrix.python-version}}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: ${{ matrix.python-version }}
           cache: "pip"
@@ -51,10 +51,9 @@ jobs:
           cd tests/
           pytest -v --cov=ec2_gha --cov-report=xml --color=yes .
 
+      # Inline Codecov CLI (replaces `codecov/codecov-action`; Open-Athena only allows GitHub- or Open-Athena-owned actions)
       - name: CodeCov
-        uses: codecov/codecov-action@v4
-        with:
-          file: ./coverage.xml
-          flags: unittests
-          name: codecov-py${{ matrix.python-version }}
-          token: ${{ secrets.CODECOV_TOKEN }}
+        continue-on-error: true
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        run: pipx run --spec codecov-cli codecovcli upload-process --git-service github ${CODECOV_TOKEN:+-t "$CODECOV_TOKEN"} -f tests/coverage.xml -F unittests -n codecov-py${{ matrix.python-version }}
