@@ -150,17 +150,33 @@ jobs:
           fi
 
       - name: Checkout ec2-gha repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: Open-Athena/ec2-gha
           ref: ${{ inputs.action_ref }}
 
+      # Inline OIDC → STS (replaces `aws-actions/configure-aws-credentials`; Open-Athena only allows GitHub- or Open-Athena-owned actions)
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ inputs.ec2_launch_role || vars.EC2_LAUNCH_ROLE }}
-          role-session-name: github-actions-session
-          aws-region: ${{ inputs.aws_region }}
+        env:
+          ROLE_ARN: ${{ inputs.ec2_launch_role || vars.EC2_LAUNCH_ROLE }}
+          AWS_REGION: ${{ inputs.aws_region || vars.AWS_REGION || 'us-east-1' }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "ERROR: no OIDC token available; the calling job needs \`permissions: id-token: write\`"
+            exit 1
+          fi
+          tok=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+          echo "::add-mask::$tok"
+          creds=$(aws sts assume-role-with-web-identity --role-arn "$ROLE_ARN" --role-session-name "gha-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" --web-identity-token "$tok" --duration-seconds 3600 --query Credentials --output json)
+          for k in AccessKeyId SecretAccessKey SessionToken; do echo "::add-mask::$(jq -r .$k <<<"$creds")"; done
+          {
+            echo "AWS_ACCESS_KEY_ID=$(jq -r .AccessKeyId <<<"$creds")"
+            echo "AWS_SECRET_ACCESS_KEY=$(jq -r .SecretAccessKey <<<"$creds")"
+            echo "AWS_SESSION_TOKEN=$(jq -r .SessionToken <<<"$creds")"
+            echo "AWS_REGION=$AWS_REGION"
+            echo "AWS_DEFAULT_REGION=$AWS_REGION"
+          } >> "$GITHUB_ENV"
 
       - name: Create cloud runner
         id: aws-start

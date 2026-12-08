@@ -36,7 +36,7 @@ jobs:
     runs-on: ${{ matrix.runner.id }}
     name: Job #${{ matrix.runner.idx }} (instance ${{ matrix.runner.instance_idx }})
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Instance info
         run: |
