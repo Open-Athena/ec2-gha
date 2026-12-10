@@ -81,11 +81,26 @@ See [`.github/workflows/README.md`](.github/workflows/README.md) for detailed de
 ### Required <a id="required"></a>
 
 #### `secrets.GH_SA_TOKEN` <a id="gh-sa-token"></a>
-Create a GitHub Personal Access Token with `repo` scope and admin access to your repository, and add it as a repository secret named `GH_SA_TOKEN`:
+A GitHub Personal Access Token (PAT) that can register self-hosted runners on your repository. The built-in `GITHUB_TOKEN` can't do this.
+
+**The token must be created by someone with admin access to the repository**, whichever kind you use:
+
+| | [Fine-grained][new fgt] (recommended) | [Classic][new classic] |
+|---|---|---|
+| **Create it with** | Resource owner: the repository's owner<br>Repository access: only the repositories that launch runners<br>Permissions: Administration, read and write | `repo` scope |
+| **Who can create it** | A repository admin who is also a member of the organization that owns it (or the owner, for a personal repository) | Any repository admin, including outside collaborators |
+| **Approval** | An organization owner must approve it, unless an owner created it or the organization has turned that off ([pending requests][fgt approval]) | None, unless the organization blocks classic tokens |
+| **If it leaks** | Can change settings and access on the selected repositories | Can also read and push code in every repository its creator can access |
+
+Use a classic token only if you can't use a fine-grained one, e.g. because you're an outside collaborator.
+
+Then add it as a repository secret named `GH_SA_TOKEN` (this prompts for the value, which keeps it out of your shell history):
 
 ```bash
-gh secret set GH_SA_TOKEN --body "your_personal_access_token_here"
+gh secret set GH_SA_TOKEN
 ```
+
+Runner launches will start failing if the token expires, or if its creator loses admin access to the repository.
 
 #### `ec2_launch_role` / `vars.EC2_LAUNCH_ROLE` <a id="ec2-launch-role"></a>
 
@@ -296,7 +311,7 @@ Once connected to the instance:
 #### Common Issues <a id="issues"></a>
 
 **Runner fails to register**
-- Check that `GH_PAT` has admin access to the repository
+- Check that [`GH_SA_TOKEN`](#gh-sa-token) hasn't expired, was created by a repository admin, and (if fine-grained) has been approved by the organization
 - Verify the AMI has required dependencies (git, tar, etc.)
 - Check `/var/log/cloud-init-output.log` for errors
 
@@ -695,6 +710,9 @@ Here's a diff porting [ec2-github-runner][machulav/ec2-github-runner]'s README [
 [related-sciences/gce-github-runner]: https://github.com/related-sciences/gce-github-runner
 [reusable workflow]: https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#calling-a-reusable-workflow
 [file an issue]: https://github.com/Open-Athena/ec2-gha/issues/new/choose
+[new fgt]: https://github.com/settings/personal-access-tokens/new?name=ec2-gha&administration=write
+[new classic]: https://github.com/settings/tokens/new?description=ec2-gha&scopes=repo
+[fgt approval]: https://docs.github.com/en/organizations/managing-programmatic-access-to-your-organization/managing-requests-for-personal-access-tokens-in-your-organization
 [SSH access]: #ssh
 [cw]: #cloudwatch
 [demos#25]: https://github.com/Open-Athena/ec2-gha/actions/runs/17004697889
