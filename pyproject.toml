@@ -5,7 +5,12 @@ description = "Start an AWS GitHub Actions Runner"
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [{ name = "Ethan Holz", email = "ethan.holz@omsf.io" }]
-dependencies = ["boto3", "gha_runner @ git+https://github.com/Open-Athena/gha-runner.git@v1"]
+# Pinned to a commit, not `v1`: this code runs with the caller's `GH_PAT` and AWS credentials.
+# To update, change the SHA here, then run `uv lock`.
+dependencies = [
+    "boto3",
+    "gha_runner @ git+https://github.com/Open-Athena/gha-runner.git@195de1b3cdcd42a6e90c5374d4509d112a96bdb2",
+]
 
 [project.optional-dependencies]
 test = ["pytest", "pytest-cov", "moto[ec2]", "responses", "ruff", "syrupy"]
